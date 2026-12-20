@@ -1,4 +1,5 @@
 #include "level/level1/level.h"
+#include "rlgl.h"
 #include <cmath>
 #include <cstring>
 #include <stdexcept>
@@ -16,6 +17,68 @@ Level::~Level()
 
 void Level::Load()
 {
+    if (!skyLoaded) {
+        const std::string hdrPath = std::string(GetApplicationDirectory()) +
+            "assets/worlds/citrus_orchard_road_puresky_1k.hdr";
+        Image hdr = LoadImage(hdrPath.c_str());
+        if (hdr.data != nullptr) {
+            TraceLog(LOG_INFO, "LEVEL 1: Loaded HDRI %s (%i x %i)",
+                hdrPath.c_str(), hdr.width, hdr.height);
+
+            // Convert the floating point HDR pixels to an 8-bit, tone-mapped
+            // panorama. This avoids requiring floating-point texture support
+            // from the GPU while preserving the HDR image's bright sky detail.
+            const int pixelCount = hdr.width*hdr.height;
+            const int channels = (hdr.format == PIXELFORMAT_UNCOMPRESSED_R32G32B32A32) ? 4 : 3;
+            const float *hdrPixels = static_cast<const float *>(hdr.data);
+            unsigned char *ldrPixels = static_cast<unsigned char *>(MemAlloc(pixelCount*4));
+            for (int i = 0; i < pixelCount; ++i) {
+                for (int channel = 0; channel < 3; ++channel) {
+                    const float value = fmaxf(0.0f, hdrPixels[i*channels + channel]);
+                    const float toneMapped = value/(value + 1.0f);
+                    ldrPixels[i*4 + channel] = static_cast<unsigned char>(toneMapped*255.0f);
+                }
+                ldrPixels[i*4 + 3] = 255;
+            }
+            Image ldr = {ldrPixels, hdr.width, hdr.height, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
+            skyTexture = LoadTextureFromImage(ldr);
+            UnloadImage(ldr);
+            UnloadImage(hdr);
+
+            static const char *skyVertexShader = R"(
+#version 330
+in vec3 vertexPosition;
+in vec2 vertexTexCoord;
+uniform mat4 mvp;
+out vec2 fragTexCoord;
+void main() {
+    fragTexCoord = vertexTexCoord;
+    gl_Position = mvp*vec4(vertexPosition, 1.0);
+}
+)";
+            static const char *skyFragmentShader = R"(
+#version 330
+in vec2 fragTexCoord;
+uniform sampler2D texture0;
+uniform vec4 colDiffuse;
+out vec4 finalColor;
+void main() {
+    vec3 hdrColor = texture(texture0, fragTexCoord).rgb;
+    finalColor = vec4(pow(hdrColor, vec3(1.0/2.2)), 1.0)*colDiffuse;
+}
+)";
+
+            skyMesh = GenMeshSphere(500.0f, 32, 64);
+            skyMaterial = LoadMaterialDefault();
+            skyMaterial.shader = LoadShaderFromMemory(skyVertexShader, skyFragmentShader);
+            skyMaterial.maps[MATERIAL_MAP_ALBEDO].texture = skyTexture;
+            skyLoaded = skyMaterial.shader.id != 0 && skyTexture.id != 0;
+            if (!skyLoaded) TraceLog(LOG_WARNING, "LEVEL 1: HDRI shader or texture failed to initialize");
+        } else {
+            TraceLog(LOG_WARNING, "LEVEL 1: Could not load HDRI world background: %s", hdrPath.c_str());
+        }
+    }
+
     AddGround({0.0f, -1.0f, 0.0f}, {50.0f, 1.0f, 50.0f});
     AddBox({0.0f, 2.0f, 0.0f}, {1.0f, 1.0f, 1.0f});
     AddBox({2.0f, 4.0f, 0.0f}, {0.6f, 0.6f, 0.6f});
@@ -93,6 +156,24 @@ void Level::Render()
   
 }
 
+void Level::RenderSky(Vector3 cameraPosition) const
+{
+    if (!skyLoaded) return;
+
+    static bool skyDrawLogged = false;
+    if (!skyDrawLogged) {
+        TraceLog(LOG_INFO, "LEVEL 1: Drawing HDRI sky with texture %i", skyTexture.id);
+        skyDrawLogged = true;
+    }
+
+    // Draw the sphere before the level so its depth leaves nearby objects visible.
+    rlDisableBackfaceCulling();
+    rlDisableDepthMask();
+    DrawMesh(skyMesh, skyMaterial, MatrixTranslate(cameraPosition.x, cameraPosition.y, cameraPosition.z));
+    rlEnableDepthMask();
+    rlEnableBackfaceCulling();
+}
+
 void Level::Unload()
 {
     for (auto &o : objects) {
@@ -103,6 +184,12 @@ void Level::Unload()
         if (o.modelLoaded) UnloadModel(o.model);
     }
     objects.clear();
+
+    if (skyLoaded) {
+        UnloadMaterial(skyMaterial);
+        UnloadMesh(skyMesh);
+        skyLoaded = false;
+    }
 }
 
 void Level::AddBox(const Vector3 &pos, const Vector3 &size, const std::string &modelPath)

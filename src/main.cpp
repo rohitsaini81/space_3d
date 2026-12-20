@@ -339,6 +339,7 @@ control->render();
 
         if(screen_number==1){
             BeginMode3D(camera);
+        if (level1) level1->RenderSky(camera.position);
         DrawPlane(Vector3Zero(), (Vector2){10.0, 10.0}, WHITE);
 
         // Update and render only active character

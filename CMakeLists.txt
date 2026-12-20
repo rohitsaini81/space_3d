@@ -31,6 +31,7 @@ set(BULLET_BUILD_UNIT_TESTS OFF CACHE BOOL "")
 # raylib-cpp base directory
 # --- Raylib (C library) ---
 add_subdirectory(externals/raylib)
+target_compile_definitions(raylib PRIVATE SUPPORT_FILEFORMAT_HDR=1)
 
 # --- raylib-cpp wrapper ---
 add_library(raylib_cpp INTERFACE)

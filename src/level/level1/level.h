@@ -14,6 +14,7 @@ public:
 
     void Load();
     void Update(float dt);
+    void RenderSky(Vector3 cameraPosition) const;
     void Render();
     void Unload();
 
@@ -34,6 +35,10 @@ private:
     };
 
     std::vector<PhysObject> objects;
+    Texture2D skyTexture = {};
+    Mesh skyMesh = {};
+    Material skyMaterial = {};
+    bool skyLoaded = false;
 
     static Matrix BtTransformToMatrix(const btTransform &t);
 };

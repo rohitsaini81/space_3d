@@ -74,6 +74,7 @@ void InitPhysics() {
 Init_Elems();
 
 level1 = new Level(dynamicsWorld);
+level1->Load();
 
 
 }
