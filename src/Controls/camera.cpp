@@ -2,80 +2,47 @@
 #include "raylib.h"
 #include "raymath.h"
 #include "../ETC/global_var.h"
-#include "iostream"
-#include "level/player/player.h"
+#include <cmath>
+
 Camera camera = {0};
 float pitch = 15.0f;  // Slightly looking down
 float cameraDistance = 10.0f;
+static bool cameraInitialized = false;
 
 void CAM_INIT(){
-        // Camera setup
-        camera.projection = CAMERA_PERSPECTIVE;
-        camera.up = {0.0f, 1.0f, 0.0f};
-        camera.fovy = 45.0f;
-       DisableCursor(); // Hide and lock cursor
-
+    camera.projection = CAMERA_PERSPECTIVE;
+    camera.up = {0.0f, 1.0f, 0.0f};
+    camera.fovy = 45.0f;
+    cameraInitialized = false;
+    DisableCursor();
 }
 
+void UPDATE_CAMERA(Vector3 targetPos, float deltaTime)
+{
+    const Vector2 mouseDelta = GetMouseDelta();
+    yaw -= mouseDelta.x*0.1f;
+    pitch = Clamp(pitch - mouseDelta.y*0.1f, minPitch, maxPitch);
+    cameraDistance = Clamp(cameraDistance, 4.0f, 30.0f);
 
-float cameraYaw = 0.0f;
-float cameraPitch = 0.0f;
-const float mouseSensitivity = 0.003f;
-Vector2 mouseDelta = GetMouseDelta();
-void UPDATE_CAMERA(){
+    const float pitchRadians = DEG2RAD*pitch;
+    const float yawRadians = DEG2RAD*yaw;
+    const Vector3 offset = {
+        cameraDistance*cosf(pitchRadians)*sinf(yawRadians),
+        cameraDistance*sinf(pitchRadians),
+        cameraDistance*cosf(pitchRadians)*cosf(yawRadians)
+    };
+    const Vector3 desiredPosition = Vector3Add(targetPos, offset);
 
-// Mouse movement
-Vector2 mouseDelta = GetMouseDelta();
-yaw -= mouseDelta.x * 0.1f;
-pitch -= mouseDelta.y * 0.1f;
+    if (!cameraInitialized) {
+        camera.target = targetPos;
+        camera.position = desiredPosition;
+        cameraInitialized = true;
+    } else {
+        const float followAmount = 1.0f - expf(-8.0f*fmaxf(deltaTime, 0.0f));
+        camera.target = Vector3Lerp(camera.target, targetPos, followAmount);
+        camera.position = Vector3Lerp(camera.position, desiredPosition, followAmount);
+    }
 
-// Clamp pitch to avoid flipping
-
-if (pitch <=minPitch) pitch =minPitch;
-if (pitch >=maxPitch) pitch = maxPitch;
-// std::cout<<maxPitch<<std::endl;
-// std::cout<<"pitch"<<pitch<<std::endl;
-// Convert spherical coordinates to cartesian
-Vector3 cameraOffset;
-cameraOffset.x = cameraDistance * cosf(DEG2RAD * pitch) * sinf(DEG2RAD * yaw);
-cameraOffset.y = cameraDistance * sinf(DEG2RAD * pitch);
-cameraOffset.z = cameraDistance * cosf(DEG2RAD * pitch) * cosf(DEG2RAD * yaw);
-
-
-
-// Update camera to follow player from behind and above
-        // Vector3 cameraOffset = {-5.0f, 4.0f, 5.0f}; // Offset behind and above
-       
-        camera.position = Vector3Add(player->GetPosition(), cameraOffset);
-        camera.target = player->GetPosition();
-
-
-camera.up = { 0.0f, 1.0f, 0.0f };
-SetMousePosition(GetScreenWidth() / 2, GetScreenHeight() / 2);
-
-
-}
-
-void UPDATE_CAMERA(Vector3 targetPos){
-// Mouse movement
-Vector2 mouseDelta = GetMouseDelta();
-yaw -= mouseDelta.x * 0.1f;
-pitch -= mouseDelta.y * 0.1f;
-
-// Clamp pitch to avoid flipping
-if (pitch <=minPitch) pitch =minPitch;
-if (pitch >=maxPitch) pitch = maxPitch;
-
-// Convert spherical coordinates to cartesian
-Vector3 cameraOffset;
-cameraOffset.x = cameraDistance * cosf(DEG2RAD * pitch) * sinf(DEG2RAD * yaw);
-cameraOffset.y = cameraDistance * sinf(DEG2RAD * pitch);
-cameraOffset.z = cameraDistance * cosf(DEG2RAD * pitch) * cosf(DEG2RAD * yaw);
-
-// Update camera to follow target position
-camera.position = Vector3Add(targetPos, cameraOffset);
-camera.target = targetPos;
-
-camera.up = { 0.0f, 1.0f, 0.0f };
-SetMousePosition(GetScreenWidth() / 2, GetScreenHeight() / 2);
+    camera.up = {0.0f, 1.0f, 0.0f};
+    SetMousePosition(GetScreenWidth()/2, GetScreenHeight()/2);
 }

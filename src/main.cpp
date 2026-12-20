@@ -253,10 +253,7 @@ userWantsToClose=true;
             Vector3 targetPos = (activeCharacter == RICK)
                 ? player->GetPosition()
                 : skeletonPlayer->GetPosition();
-            UPDATE_CAMERA(targetPos);
-
-
-            float dt = GetFrameTime();
+            UPDATE_CAMERA(targetPos, delta);
 
 
 

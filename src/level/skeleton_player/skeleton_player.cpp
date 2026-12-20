@@ -1,6 +1,7 @@
 #include "skeleton_player.h"
 #include "../../Controls/camera.h"
 #include "../../ETC/global_var.h"
+#include "../../Controls/movement.h"
 #include "raymath.h"
 #include <iostream>
 
@@ -129,11 +130,10 @@ void SkeletonPlayer::Update(float deltaTime)
 
     float playerMoveSpeed = 5.0f;
 
-    Vector3 forward = Vector3Normalize(Vector3Subtract(camera.target, camera.position));
-    Vector3 right   = Vector3Normalize(Vector3CrossProduct(forward, {0, 1, 0}));
-
-    forward.y = 0;
-    right.y = 0;
+    Vector3 forward = Vector3Subtract(camera.target, camera.position);
+    forward.y = 0.0f;
+    forward = Vector3Normalize(forward);
+    const Vector3 right = Vector3Normalize(Vector3CrossProduct(forward, {0, 1, 0}));
 
     Vector3 move = {0, 0, 0};
 
@@ -167,17 +167,10 @@ void SkeletonPlayer::Update(float deltaTime)
         SetAnimationState(PlayerAnimState::Jump);
     }
 
-    if (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)) {
-        playerMoveSpeed = 50;
-    } else {
-        playerMoveSpeed = 10;
-    }
-
     bool isMoving = Vector3Length(move) > 0.01f;
-    move = Vector3Normalize(move);
-
-    btVector3 vel(move.x * playerMoveSpeed, body->getLinearVelocity().y(), move.z * playerMoveSpeed);
-    body->setLinearVelocity(vel);
+    const bool sprinting = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+    playerMoveSpeed = sprinting ? 50.0f : 10.0f;
+    SetSmoothedHorizontalVelocity(body, move, playerMoveSpeed, deltaTime, sprinting);
 
     // Update animation based on movement state
     // UpdateAnimation(deltaTime, isMoving);

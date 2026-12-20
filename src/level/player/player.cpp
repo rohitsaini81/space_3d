@@ -1,6 +1,7 @@
 #include "player.h"
 #include "../../Controls/camera.h"
 #include "../../ETC/global_var.h"
+#include "../../Controls/movement.h"
 #include "raymath.h"
 #include <iostream>
 
@@ -96,33 +97,21 @@ void Player::Update(float deltaTime)
     float playerMoveSpeed = 5.0f;
 
 
-    Vector3 forward = Vector3Normalize(Vector3Subtract(camera.target, camera.position));
-Vector3 right   = Vector3Normalize(Vector3CrossProduct(forward, {0, 1, 0}));
-
-forward.y = 0;
-right.y = 0;
-
-
-
-
+    Vector3 forward = Vector3Subtract(camera.target, camera.position);
+    forward.y = 0.0f;
+    forward = Vector3Normalize(forward);
+    const Vector3 right = Vector3Normalize(Vector3CrossProduct(forward, {0, 1, 0}));
     Vector3 move = {0, 0, 0};
 
     if (IsKeyDown(KEY_W)) move = Vector3Add(move, forward);
     if (IsKeyDown(KEY_S)) move = Vector3Subtract(move, forward);
     if (IsKeyDown(KEY_D)) move = Vector3Add(move, right);
     if (IsKeyDown(KEY_A)) move = Vector3Subtract(move, right);
- if (IsKeyPressed(KEY_SPACE)){ body->applyCentralImpulse(btVector3(0, 5, 0));}
+    if (IsKeyPressed(KEY_SPACE)) body->applyCentralImpulse(btVector3(0, 5, 0));
 
-          if (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)){
-            playerMoveSpeed = 50;
-        }else{
-            playerMoveSpeed = 10;}
-
-
-    move = Vector3Normalize(move);
-
-    btVector3 vel(move.x * playerMoveSpeed, body->getLinearVelocity().y(), move.z * playerMoveSpeed);
-    body->setLinearVelocity(vel);
+    const bool sprinting = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+    playerMoveSpeed = sprinting ? 50.0f : 10.0f;
+    SetSmoothedHorizontalVelocity(body, move, playerMoveSpeed, deltaTime, sprinting);
 
     SyncRotation();
 }
