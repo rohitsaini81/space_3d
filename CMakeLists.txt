@@ -44,6 +44,17 @@ target_link_libraries(raylib_cpp INTERFACE raylib)
 add_subdirectory(externals/lua-5.1.5)
 add_subdirectory(externals/bullet3)
 
+# Build OZZ as normal CMake libraries. Recent OZZ versions generate fused
+# sources only as part of OZZ's own build, so they cannot be listed directly
+# as sources here.
+set(ozz_build_tools OFF CACHE BOOL "Build OZZ tools" FORCE)
+set(ozz_build_samples OFF CACHE BOOL "Build OZZ samples" FORCE)
+set(ozz_build_howtos OFF CACHE BOOL "Build OZZ howtos" FORCE)
+set(ozz_build_tests OFF CACHE BOOL "Build OZZ tests" FORCE)
+set(ozz_build_fbx OFF CACHE BOOL "Build OZZ FBX tools" FORCE)
+set(ozz_build_gltf OFF CACHE BOOL "Build OZZ glTF tools" FORCE)
+add_subdirectory(externals/ozz-animation EXCLUDE_FROM_ALL)
+
 
 # ---- Include Directories ----
 
@@ -91,7 +102,6 @@ include_directories(
 
 
 find_package(Threads REQUIRED)
-add_definitions(-DOZZ_BUILD_FUSED)
 
 # ---- Executable ----
 add_executable(${PROJECT_NAME}
@@ -122,12 +132,6 @@ add_executable(${PROJECT_NAME}
     src/ozz/skeleton_renderer.cpp
     src/ozz/physics_character.cpp
 
-    # ---- OZZ fused sources ----
-    externals/ozz-animation/build/src_fused/ozz_animation.cc
-    externals/ozz-animation/build/src_fused/ozz_base.cc
-    externals/ozz-animation/build/src_fused/ozz_geometry.cc
-
-
     )
 
 
@@ -151,6 +155,10 @@ target_link_libraries(${PROJECT_NAME}
     BulletDynamics
     BulletCollision
     LinearMath
+
+    # OZZ Animation
+    ozz_animation
+    ozz_geometry
 
     # System libraries
     pthread m dl rt GL X11
