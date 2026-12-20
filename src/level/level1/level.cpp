@@ -79,7 +79,9 @@ void main() {
         }
     }
 
-    AddGround({0.0f, -1.0f, 0.0f}, {50.0f, 1.0f, 50.0f});
+    // A finite floor lets the player fall once they leave its 50 x 50 surface.
+    // Its top stays at y = 0, matching the previous world floor height.
+    AddGround({0.0f, -0.5f, 0.0f}, {50.0f, 1.0f, 50.0f});
     AddBox({0.0f, 2.0f, 0.0f}, {1.0f, 1.0f, 1.0f});
     AddBox({2.0f, 4.0f, 0.0f}, {0.6f, 0.6f, 0.6f});
 }

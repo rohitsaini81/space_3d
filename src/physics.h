@@ -17,11 +17,6 @@ extern btCollisionShape* boxShape;
 extern btDefaultMotionState* boxMotion;
 extern btRigidBody* boxBody;
 
-// Ground physics
-extern btCollisionShape* groundShape;
-extern btDefaultMotionState* groundMotion;
-extern btRigidBody* groundBody;
-
 // player physics
 extern btCollisionShape* playerShape;
 extern btTransform startTransform;

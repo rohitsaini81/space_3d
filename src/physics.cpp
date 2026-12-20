@@ -19,10 +19,6 @@ btCollisionDispatcher* dispatcher = nullptr;
 btSequentialImpulseConstraintSolver* solver = nullptr;
 
 // Physics objects
-btCollisionShape* groundShape = nullptr;
-btDefaultMotionState* groundMotion = nullptr;
-btRigidBody* groundBody = nullptr;
-
 btCollisionShape* boxShape = nullptr;
 btDefaultMotionState* boxMotion = nullptr;
 btRigidBody* boxBody = nullptr;
@@ -42,13 +38,6 @@ void InitPhysics() {
 
     dynamicsWorld = new btDiscreteDynamicsWorld(dispatcher, broadphase, solver, collisionConfiguration);
     dynamicsWorld->setGravity(btVector3(0, -9.8f, 0));
-
-    // Ground setup
-    groundShape = new btStaticPlaneShape(btVector3(0, 1, 0), 0);
-    groundMotion = new btDefaultMotionState(btTransform(btQuaternion(0, 0, 0, 1), btVector3(0, 0, 0)));
-    btRigidBody::btRigidBodyConstructionInfo groundInfo(0.0f, groundMotion, groundShape, btVector3(0, 0, 0));
-    groundBody = new btRigidBody(groundInfo);
-    dynamicsWorld->addRigidBody(groundBody);
 
     // Box setup
     boxShape = new btBoxShape(btVector3(1, 1, 1));
@@ -93,10 +82,6 @@ void CleanupPhysics() {
     delete dispatcher;
     delete collisionConfiguration;
     delete broadphase;
-
-    delete groundShape;
-    delete groundMotion;
-    delete groundBody;
 
     delete boxShape;
     delete boxMotion;
