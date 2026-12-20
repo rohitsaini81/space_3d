@@ -3,27 +3,29 @@ set -e
 
 echo "=== Setting up externals ==="
 
-clone_if_missing() {
-    local repo=$1
-    local dir=$2
+root_dir=$(cd "$(dirname "$0")" && pwd)
+cd "$root_dir"
 
-    if [ -d "$dir" ]; then
-        echo "[SKIP] $dir already exists"
-    else
-        echo "[CLONE] $repo → $dir"
-        git clone --depth 1 "$repo" "$dir"
+# These dependencies are pinned as Git submodules. Directory existence alone
+# does not mean a checkout succeeded (interrupted clones leave empty folders).
+git submodule update --init --recursive
+
+required_files=(
+    externals/bullet3/CMakeLists.txt
+    externals/imgui/imgui.cpp
+    externals/lua-5.1.5/CMakeLists.txt
+    externals/raylib/CMakeLists.txt
+    externals/raylib-cpp/include/raylib-cpp.hpp
+    externals/rlImGui/rlImGui.cpp
+    externals/ozz-animation/CMakeLists.txt
+)
+
+for file in "${required_files[@]}"; do
+    if [ ! -f "$file" ]; then
+        echo "[ERROR] Dependency checkout is incomplete: $file is missing" >&2
+        exit 1
     fi
-}
+done
 
-mkdir -p externals
-cd externals
-
-clone_if_missing "https://github.com/bulletphysics/bullet3.git" "bullet3"
-clone_if_missing "https://github.com/ocornut/imgui.git" "imgui"
-clone_if_missing "https://github.com/lua/lua.git" "lua-5.1.5"
-clone_if_missing "https://github.com/raysan5/raylib.git" "raylib"
-clone_if_missing "https://github.com/RobLoach/raylib-cpp.git" "raylib-cpp"
-clone_if_missing "https://github.com/raylib-extras/rlImGui.git" "rlImGui"
-clone_if_missing "https://github.com/guillaumeblanc/ozz-animation.git" "ozz-animation"
-echo "=== Done! ==="
+echo "=== All externals are ready ==="
 
